@@ -11,23 +11,12 @@ export const hubOn = (a: Answers) => a.hub_choice === "oui";
 
 // Option builders: included in the base, part of a priced pack, extra on quote, or oversized.
 const inc = (id: string, label: string, desc?: string): Option => ({ id, label, desc, tag: "inclus" });
-const pack = (p: string) => (id: string, label: string, desc?: string): Option => ({ id, label, desc, pack: p, tag: "option" });
+const opt = (id: string, label: string, desc?: string): Option => ({ id, label, desc, tag: "option" });
 const evo = (id: string, label: string, desc?: string): Option => ({ id, label, desc, priceNote: "Sur devis", tag: "evolution" });
 const tank = (id: string, label: string, desc?: string): Option => ({ id, label, desc, tag: "surdim" });
 
-const consultant = pack("consultant");
-const suivi = pack("suivi");
-const notifs = pack("notifs");
-const historique = pack("historique");
-const perso = pack("perso");
+const consultant = opt, suivi = opt, notifs = opt, historique = opt, perso = opt;
 
-export const PACK_LABELS: Record<string, string> = {
-  consultant: "Espace consultant",
-  suivi: "Suivi de l'accompagnement",
-  notifs: "Notifications",
-  historique: "Historique complet",
-  perso: "Personnalisation avancée",
-};
 
 export const AGENT_SECTION: Section = {
   id: "agent",
@@ -199,6 +188,44 @@ export const AGENT_SECTION: Section = {
       ],
     },
     {
+      id: "agent_cas",
+      title: "Cas particuliers",
+      showIf: agentOn,
+      questions: [
+        {
+          id: "maj_apres", kind: "single", label: "Si une information change dans votre base après la génération ?",
+          options: [
+            { id: "prevenir", label: "L'agent me prévient et je décide de régénérer", tag: "recommande" },
+            { id: "auto", label: "Les documents sont régénérés automatiquement" },
+            { id: "rien", label: "On ne touche plus aux documents déjà produits" },
+          ],
+        },
+        {
+          id: "chgt_categorie", kind: "single", label: "Si un client change de catégorie ?",
+          options: [
+            { id: "regenerer", label: "Nouveaux documents de la nouvelle catégorie, les anciens sont archivés", tag: "recommande" },
+            { id: "prevenir", label: "L'agent me prévient, je décide" },
+            { id: "rien", label: "Rien ne se passe" },
+          ],
+        },
+        {
+          id: "doublon", kind: "single", label: "Si le même client est saisi deux fois ?",
+          options: [
+            { id: "signaler", label: "L'agent le signale et ne génère rien en double", tag: "recommande" },
+            { id: "generer", label: "L'agent génère quand même" },
+          ],
+        },
+        {
+          id: "expediteur", kind: "single", label: "Depuis quelle adresse partent les e-mails de l'agent ?",
+          options: [
+            { id: "moi", label: "Mon adresse Google habituelle" },
+            { id: "dediee", label: "Une adresse dédiée, par exemple agent@alterinno.fr" },
+            { id: "egal", label: "Peu importe" },
+          ],
+        },
+      ],
+    },
+    {
       id: "agent_plus",
       title: "Automatisations supplémentaires",
       intro: "Non comprises dans l'agent de base. Cochez celles qui vous intéressent : elles seront chiffrées à part.",
@@ -287,9 +314,9 @@ export const HUB_SECTION: Section = {
             inc("oubli", "Mot de passe oublié"),
             inc("profil", "Profil : nom, fonction, entreprise, coordonnées"),
             inc("changer_mdp", "Changer son mot de passe"),
-            evo("google_client", "Connexion avec un compte Google"),
+            opt("google_client", "Connexion avec un compte Google"),
             evo("apple", "Connexion avec un identifiant Apple"),
-            evo("deux_facteurs", "Double authentification"),
+            opt("deux_facteurs", "Double authentification"),
             evo("sessions", "Voir ses appareils connectés et les déconnecter"),
             evo("acces_recents", "Journal de ses connexions récentes"),
             evo("rgpd", "Télécharger ses données ou demander leur suppression"),
@@ -312,7 +339,7 @@ export const HUB_SECTION: Section = {
             suivi("progression", "La progression de son accompagnement"),
             suivi("prochaine_etape", "La prochaine étape et ses échéances"),
             notifs("non_lus", "Ses notifications non lues"),
-            evo("prochain_rdv", "Son prochain rendez-vous"),
+            opt("prochain_rdv", "Son prochain rendez-vous"),
             evo("recherche_globale", "Une recherche dans tout son espace"),
             perso("accueil_mesure", "Un accueil personnalisé à l'image de votre outil actuel"),
           ],
@@ -332,7 +359,7 @@ export const HUB_SECTION: Section = {
             inc("telecharger", "Téléchargement"),
             inc("recherche", "Recherche et tri des fichiers"),
             inc("lecture_seule", "Dossiers en lecture seule, protégés contre toute modification"),
-            evo("depot_client", "Le client dépose lui-même des documents", "Glisser-déposer, formats et taille contrôlés."),
+            opt("depot_client", "Le client dépose lui-même des documents", "Glisser-déposer, formats et taille contrôlés."),
             evo("dossier_client", "Le client crée ses propres dossiers"),
             evo("partages", "Page « Mes partages » : ce qui lui a été partagé et ce qu'il a partagé"),
             evo("versions", "Historique des versions d'un document"),
@@ -384,7 +411,7 @@ export const HUB_SECTION: Section = {
         {
           id: "hub_f_rdv", kind: "multi", label: "Rendez-vous dans l'espace",
           options: [
-            evo("rdv_liste", "Voir ses prochains rendez-vous (lus dans Google Agenda)"),
+            opt("rdv_liste", "Voir ses prochains rendez-vous (lus dans Google Agenda)"),
             evo("rdv_demande", "Demander un rendez-vous depuis l'espace"),
             evo("rdv_rappel", "Rappel par e-mail la veille"),
             tank("rdv_complet", "Gestion complète des rendez-vous", "Types (visio, sur site, téléphone), statuts, notes, annulations : Google Agenda le fait déjà."),
@@ -401,7 +428,7 @@ export const HUB_SECTION: Section = {
           id: "hub_f_comm", kind: "multi", label: "Échanges entre le client et Alterinno",
           options: [
             inc("contact_mail", "Bouton pour écrire à son interlocuteur par e-mail"),
-            evo("formulaire_contact", "Formulaire « Contacter Alterinno »", "Objet, catégorie (accompagnement, administratif, rendez-vous, document à transmettre), pièce jointe."),
+            opt("formulaire_contact", "Formulaire « Contacter Alterinno »", "Objet, catégorie (accompagnement, administratif, rendez-vous, document à transmettre), pièce jointe."),
             notifs("centre_notifs", "Centre de notifications dans l'espace", "Lu, non lu, tout marquer comme lu."),
             notifs("mail_document", "E-mail quand un document l'attend"),
             notifs("mail_etape", "E-mail quand une étape commence ou qu'une échéance approche"),
@@ -421,7 +448,7 @@ export const HUB_SECTION: Section = {
           id: "hub_f_equipe", kind: "multi", label: "Équipe du client",
           options: [
             inc("un_compte", "Un compte par client"),
-            evo("plusieurs", "Plusieurs personnes pour une même entreprise"),
+            opt("plusieurs", "Plusieurs personnes pour une même entreprise"),
             evo("inviter", "Le responsable invite lui-même ses collègues"),
             evo("roles_client", "Deux niveaux côté client : responsable et membre"),
             evo("retirer", "Le responsable retire ou rétablit un accès"),
@@ -504,8 +531,43 @@ export const HUB_SECTION: Section = {
       ],
     },
     {
+      id: "hub_vie",
+      title: "11. Reprise de l'existant et fin d'accompagnement",
+      showIf: hubOn,
+      questions: [
+        {
+          id: "reprise", kind: "single", label: "Faut-il reprendre vos clients et documents actuels ?",
+          options: [
+            { id: "non", label: "Non, on démarre avec les nouveaux clients" },
+            { id: "comptes", label: "Oui, les comptes clients seulement", tag: "option" },
+            { id: "tout", label: "Oui, les comptes et leurs documents", priceNote: "Sur devis", tag: "evolution", desc: "Selon le volume et l'outil d'origine." },
+          ],
+        },
+        { id: "reprise_volume", kind: "text", label: "Combien de clients et de documents environ ?", placeholder: "40 clients, 600 documents", showIf: (a) => a.reprise === "comptes" || a.reprise === "tout" },
+        {
+          id: "fin_accompagnement", kind: "single", label: "Que devient l'espace d'un client à la fin de son accompagnement ?",
+          options: [
+            { id: "ouvert", label: "Il reste ouvert" },
+            { id: "lecture", label: "Il passe en lecture seule", tag: "recommande" },
+            { id: "ferme", label: "Il est fermé après un délai ; les documents restent dans votre Drive" },
+            { id: "supprime", label: "Il est supprimé après la durée de conservation" },
+          ],
+        },
+        { id: "duree_conservation", kind: "text", label: "Durée de conservation souhaitée", placeholder: "Par exemple : 3 ans après la fin de l'accompagnement" },
+        {
+          id: "textes_legaux", kind: "single", label: "Qui rédige les textes légaux du portail ?",
+          help: "Mentions légales, politique de confidentialité et conditions d'utilisation : obligatoires dès que le portail contient des données personnelles.",
+          options: [
+            { id: "moi", label: "Je les fournis" },
+            { id: "ia", label: "Rédigés par l'intelligence artificielle, adaptés à Alterinno, puis relus par vous", tag: "option" },
+            { id: "conseil", label: "Mon conseil (avocat, délégué à la protection des données)" },
+          ],
+        },
+      ],
+    },
+    {
       id: "hub_look",
-      title: "11. Apparence et adresse",
+      title: "12. Apparence et adresse",
       showIf: hubOn,
       questions: [
         {

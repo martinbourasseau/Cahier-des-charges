@@ -1,9 +1,47 @@
 import "server-only";
 import type { Prices } from "./spec";
 
-// Indicative amounts, € HT, from the meeting report. Never imported by client code.
+// Indicative amounts, € HT. Never imported by client code.
+// Client Hub: socle 3 900 €, every priced feature ticked = 8 700 € (options total 4 800 €),
+// split by relative market cost (TJM 2026 ~450-500 €/day; MFA, multi-user, uploads and roles weigh most).
 export const PRICES: Prices = {
   agent: { autonome: 1200, integre: 1500 },
-  hubBase: 5000,
-  hubOpts: { consultant: 1000, suivi: 1500, notifs: 500, historique: 700, perso: 1300 },
+  hubBase: 3900,
+  hubFeatures: {
+    "hub_f_connexion.google_client": 150,
+    "hub_f_connexion.deux_facteurs": 250,
+    "hub_f_connexion.avatar": 50,
+    "hub_f_accueil.progression": 50,
+    "hub_f_accueil.prochaine_etape": 50,
+    "hub_f_accueil.non_lus": 50,
+    "hub_f_accueil.prochain_rdv": 50,
+    "hub_f_accueil.accueil_mesure": 150,
+    "hub_f_documents.depot_client": 350,
+    "hub_f_suivi.etapes": 350,
+    "hub_f_suivi.objectifs": 150,
+    "hub_f_suivi.echeances": 100,
+    "hub_f_suivi.progression_pct": 50,
+    "hub_f_suivi.note_consultant": 50,
+    "hub_f_suivi.docs_etape": 100,
+    "hub_f_rdv.rdv_liste": 200,
+    "hub_f_comm.formulaire_contact": 150,
+    "hub_f_comm.centre_notifs": 150,
+    "hub_f_comm.mail_document": 100,
+    "hub_f_comm.mail_etape": 100,
+    "hub_f_comm.preferences_notifs": 50,
+    "hub_f_equipe.plusieurs": 350,
+    "hub_f_consultant.clients_attribues": 350,
+    "hub_f_consultant.consulter": 50,
+    "hub_f_consultant.deposer_c": 100,
+    "hub_f_consultant.modifier_fiche": 50,
+    "hub_f_consultant.suivi_c": 50,
+    "hub_f_consultant.tableau_c": 100,
+    "hub_f_admin.attribuer": 50,
+    "hub_f_admin.historique_ops": 250,
+    "hub_f_admin.export_historique": 50,
+    "reprise.comptes": 200,
+    "textes_legaux.ia": 100,
+    "hub_f_look.reprise": 200,
+    "hub_f_look.ecrans": 200,
+  },
 };

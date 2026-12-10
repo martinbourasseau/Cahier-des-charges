@@ -8,7 +8,6 @@ export type Option = {
   label: string;
   desc?: string;
   priceNote?: string; // non-monetary note such as "Sur devis"
-  pack?: string; // Client Hub option pack this feature belongs to
   tag?: Tag;
 };
 
@@ -201,6 +200,41 @@ export const SECTIONS: Section[] = [
         ],
       },
       {
+        id: "recette",
+        title: "Validation et transmission",
+        questions: [
+          { id: "validateur", kind: "text", label: "Qui valide les choix et les livraisons de votre côté ?", placeholder: "Lucie seule, ou avec…" },
+          {
+            id: "mode_recette", kind: "single", label: "Comment tester avant la mise en ligne ?",
+            options: [
+              { id: "ensemble", label: "Une séance de test ensemble, puis corrections", tag: "recommande" },
+              { id: "seule", label: "Je teste seule pendant une semaine et je fais un retour" },
+              { id: "deux", label: "Les deux" },
+            ],
+          },
+          {
+            id: "fichiers", kind: "multi", label: "Que pouvez-vous me transmettre ?",
+            help: "Ce sont eux qui permettent de fixer le devis définitif de l'agent.",
+            options: [
+              { id: "modeles_bilan", label: "Les modèles du bilan de compétences" },
+              { id: "modeles_formation", label: "Les modèles de formation" },
+              { id: "modeles_accomp", label: "Les modèles d'accompagnement d'entreprise" },
+              { id: "sheets", label: "Un exemple de votre base Google Sheets (données anonymisées)" },
+              { id: "captures", label: "Des captures de votre outil client actuel" },
+              { id: "logo", label: "Le logo et la charte graphique" },
+            ],
+          },
+          {
+            id: "fichiers_mode", kind: "single", label: "Comment me les transmettre ?",
+            options: [
+              { id: "drive", label: "Par un dossier Google Drive partagé", tag: "recommande" },
+              { id: "mail", label: "Par e-mail" },
+              { id: "rdv", label: "Lors d'un prochain rendez-vous" },
+            ],
+          },
+        ],
+      },
+      {
         id: "libre",
         title: "En vos mots",
         questions: [
@@ -246,14 +280,14 @@ export type Totals = {
   warnings: string[];
 };
 
-export type Prices = { agent: Record<string, number>; hubBase: number; hubOpts: Record<string, number> };
-const NO_PRICES: Prices = { agent: {}, hubBase: 0, hubOpts: {} };
+export type Prices = { agent: Record<string, number>; hubBase: number; hubFeatures: Record<string, number> };
+const NO_PRICES: Prices = { agent: {}, hubBase: 0, hubFeatures: {} };
 
 // Without prices (in the browser) the amounts are 0; the server passes lib/prices.ts.
 export function computeTotals(a: Answers, prices: Prices = NO_PRICES): Totals {
   const agent = agentOn(a) ? prices.agent[a.agent_version as string] ?? 0 : 0;
   const hubBase = hubOn(a) ? prices.hubBase : 0;
-  const hubOptions = hubOn(a) ? selectedPacks(a).reduce((s, id) => s + (prices.hubOpts[id] ?? 0), 0) : 0;
+  const hubOptions = hubOptionKeys(a).reduce((s, k) => s + (prices.hubFeatures[k] ?? 0), 0);
   const onQuote: string[] = [];
   for (const { g, q } of allQuestions()) {
     if (!isVisible(a, g) || !isVisible(a, q)) continue;
@@ -273,22 +307,28 @@ export function computeTotals(a: Answers, prices: Prices = NO_PRICES): Totals {
 }
 
 // Options ticked in visible questions that match a predicate.
-export function selectedWith(a: Answers, pred: (o: Option) => boolean): Option[] {
-  const out: Option[] = [];
+export function selectedWith(a: Answers, pred: (o: Option) => boolean): (Option & { qid: string })[] {
+  const out: (Option & { qid: string })[] = [];
   for (const { g, q } of allQuestions()) {
     if (!isVisible(a, g) || !isVisible(a, q)) continue;
     if (q.kind !== "multi" && q.kind !== "single") continue;
     const v = a[q.id];
     const ids = Array.isArray(v) ? v : v ? [v] : [];
-    for (const o of q.options) if (ids.includes(o.id) && pred(o)) out.push(o);
+    for (const o of q.options) if (ids.includes(o.id) && pred(o)) out.push({ ...o, qid: q.id });
   }
   return out;
 }
 
-// A Client Hub option pack counts as soon as one of its features is ticked.
-export function selectedPacks(a: Answers): string[] {
+const HUB_QIDS = new Set(HUB_SECTION.groups.flatMap((g) => g.questions.map((q) => q.id)));
+
+// Priced Client Hub features currently ticked, keyed "question.option".
+export function hubOptionKeys(a: Answers): string[] {
   if (!hubOn(a)) return [];
-  return [...new Set(selectedWith(a, (o) => !!o.pack).map((o) => o.pack!))];
+  return selectedWith(a, (o) => o.tag === "option").filter((o) => HUB_QIDS.has(o.qid)).map((o) => `${o.qid}.${o.id}`);
+}
+
+export function hubOptionTotal(): number {
+  return HUB_SECTION.groups.flatMap((g) => g.questions).reduce((n, q) => n + (q.kind === "multi" || q.kind === "single" ? q.options.filter((o) => o.tag === "option").length : 0), 0);
 }
 
 export function answerLabel(q: Question, v: string | string[] | undefined): string {

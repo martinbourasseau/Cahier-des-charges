@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULTS, SECTIONS, allQuestions, answerLabel, computeTotals, isVisible, selectedPacks, type Answers, type Option, type Question, type Tag } from "@/lib/spec";
+import { DEFAULTS, SECTIONS, allQuestions, answerLabel, computeTotals, isVisible, hubOptionKeys, hubOptionTotal, type Answers, type Option, type Question, type Tag } from "@/lib/spec";
 
 const Q = (id: string) => allQuestions().find((x) => x.q.id === id)!.q;
+const HUB_OPT_TOTAL = hubOptionTotal();
 const agentQ = Q("agent_version"), hostQ = Q("hebergement"), maintQ = Q("maintenance");
 import { Summary } from "./Summary";
 
@@ -95,7 +96,7 @@ export function Questionnaire() {
 
   const t = useMemo(() => computeTotals(answers), [answers]);
   const s = SECTIONS[step];
-  const hubCount = selectedPacks(answers).length;
+  const hubCount = hubOptionKeys(answers).length;
 
   const progress = useMemo(() => {
     let total = 0, done = 0;
@@ -187,7 +188,7 @@ export function Questionnaire() {
           <div className="est-body">
             <dl className="est-more">
               <div><dt>Agent IA</dt><dd>{answerLabel(agentQ, answers.agent_version) || "—"}</dd></div>
-              <div><dt>Client Hub</dt><dd>{answers.hub_choice === "oui" ? `Prototype, ${hubCount}/5 options` : answers.hub_choice === "non" ? "Pas pour l'instant" : "—"}</dd></div>
+              <div><dt>Client Hub</dt><dd>{answers.hub_choice === "oui" ? `Prototype, ${hubCount}/${HUB_OPT_TOTAL} options` : answers.hub_choice === "non" ? "Pas pour l'instant" : "—"}</dd></div>
               <div><dt>Hébergement</dt><dd>{answerLabel(hostQ, answers.hebergement) || "—"}</dd></div>
               <div><dt>Maintenance</dt><dd>{answerLabel(maintQ, answers.maintenance) || "—"}</dd></div>
               <div><dt>Délais</dt><dd>{[answers.hub_choice === "oui" && "Hub : 3 semaines max", answers.agent_version && answers.agent_version !== "non" && "Agent : 1 à 2 semaines"].filter(Boolean).join(" · ") || "—"}</dd></div>
