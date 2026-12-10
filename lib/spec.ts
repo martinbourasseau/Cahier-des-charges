@@ -1,13 +1,14 @@
 // Single source of truth for the questions Lucie answers.
 // Amounts live in lib/prices.ts (server only) so they never reach her browser.
 
-export type Tag = "inclus" | "recommande" | "evolution" | "surdim";
+export type Tag = "inclus" | "option" | "recommande" | "evolution" | "surdim";
 
 export type Option = {
   id: string;
   label: string;
   desc?: string;
   priceNote?: string; // non-monetary note such as "Sur devis"
+  pack?: string; // Client Hub option pack this feature belongs to
   tag?: Tag;
 };
 
@@ -24,12 +25,8 @@ export type Section = { id: string; nav: string; title: string; intro: string; g
 
 export type Answers = Record<string, string | string[]>;
 
-const has = (a: Answers, q: string, v: string) => {
-  const x = a[q];
-  return Array.isArray(x) ? x.includes(v) : x === v;
-};
-const agentOn = (a: Answers) => !!a.agent_version && a.agent_version !== "non";
-const hubOn = (a: Answers) => a.hub_choice === "oui";
+import { AGENT_SECTION, HUB_SECTION, agentOn, defaultsFor, hubOn } from "./sections-agent-hub";
+
 
 export const SECTIONS: Section[] = [
   {
@@ -120,349 +117,8 @@ export const SECTIONS: Section[] = [
     ],
   },
 
-  {
-    id: "agent",
-    nav: "Agent IA",
-    title: "Agent IA : création client et documents",
-    intro: "À chaque nouveau client ajouté à votre base, l'agent identifie sa catégorie, remplit vos modèles et range les documents. Il n'invente jamais une information manquante : il la signale.",
-    groups: [
-      {
-        id: "agent_v",
-        title: "Version de l'agent",
-        questions: [
-          {
-            id: "agent_version", kind: "single", label: "Quelle version souhaitez-vous ?",
-            options: [
-              { id: "autonome", label: "Autonome", desc: "Une interface web réservée à vous. Les documents sont rangés dans Google Drive." },
-              { id: "integre", label: "Intégrée au Client Hub", tag: "recommande", desc: "Les documents apparaissent directement dans l'espace du client et dans le vôtre." },
-              { id: "non", label: "Pas pour l'instant" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "agent_inclus",
-        title: "Inclus dans les deux versions",
-        showIf: agentOn,
-        questions: [
-          {
-            id: "agent_socle", kind: "included", label: "",
-            items: [
-              { label: "Interface web privée", desc: "Connexion avec votre compte Google, accessible à vous seule." },
-              { label: "Vos modèles, à votre main", desc: "Déposer, remplacer ou retirer un modèle, catégorie par catégorie." },
-              { label: "Connexion à Google Sheets et Google Drive", desc: "Lecture de votre base, création d'un dossier par client." },
-              { label: "Trois circuits indépendants", desc: "Bilan de compétences, formation, accompagnement d'entreprise." },
-              { label: "Signalement des informations manquantes", desc: "Liste dans l'interface et e-mail récapitulatif." },
-              { label: "Historique et relance", desc: "Voir ce qui a été généré, relancer après avoir complété la base." },
-              { label: "Mise en service et prise en main", desc: "Tests sur des cas réels et guide d'utilisation." },
-            ],
-          },
-        ],
-      },
-      {
-        id: "agent_cat",
-        title: "Catégories et documents",
-        showIf: agentOn,
-        questions: [
-          {
-            id: "agent_categories", kind: "multi", label: "Quelles catégories l'agent doit-il traiter ?",
-            options: [
-              { id: "bilan", label: "Bilan de compétences", tag: "inclus" },
-              { id: "formation", label: "Formation", tag: "inclus" },
-              { id: "accompagnement", label: "Accompagnement d'entreprise", tag: "inclus" },
-              { id: "autre", label: "Une autre catégorie", priceNote: "Sur devis", tag: "evolution" },
-            ],
-          },
-          { id: "docs_bilan", kind: "textarea", label: "Documents à générer pour un bilan de compétences", placeholder: "Listez les documents, un par ligne", showIf: (a) => has(a, "agent_categories", "bilan") },
-          { id: "docs_formation", kind: "textarea", label: "Documents à générer pour une formation", placeholder: "Listez les documents, un par ligne", showIf: (a) => has(a, "agent_categories", "formation") },
-          { id: "docs_accompagnement", kind: "textarea", label: "Documents à générer pour un accompagnement d'entreprise", placeholder: "Listez les documents, un par ligne", showIf: (a) => has(a, "agent_categories", "accompagnement") },
-          { id: "docs_autre", kind: "textarea", label: "Quelle autre catégorie, et quels documents ?", showIf: (a) => has(a, "agent_categories", "autre") },
-          {
-            id: "format_modeles", kind: "single", label: "Sous quel format sont vos modèles aujourd'hui ?",
-            options: [
-              { id: "gdocs", label: "Google Docs" }, { id: "word", label: "Word" }, { id: "pdf", label: "PDF (à refaire en modèle modifiable)" },
-              { id: "mix", label: "Un mélange" }, { id: "aucun", label: "Pas encore de modèles" },
-            ],
-          },
-          {
-            id: "format_sortie", kind: "multi", label: "Sous quel format voulez-vous les documents générés ?",
-            options: [
-              { id: "gdocs", label: "Google Docs, modifiable", tag: "inclus" },
-              { id: "pdf", label: "PDF", tag: "inclus" },
-              { id: "word", label: "Word (.docx)", tag: "inclus" },
-            ],
-          },
-          {
-            id: "nommage", kind: "single", label: "Comment nommer les fichiers ?",
-            options: [
-              { id: "standard", label: "NOM Prénom, type de document, date", tag: "recommande" },
-              { id: "perso", label: "Mon propre format (à préciser en commentaire)" },
-              { id: "egal", label: "Peu importe" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "agent_trigger",
-        title: "Déclenchement",
-        showIf: agentOn,
-        questions: [
-          {
-            id: "declenchement", kind: "single", label: "Quand l'agent doit-il se lancer ?",
-            options: [
-              { id: "auto", label: "Dès qu'une ligne est ajoutée dans la base", tag: "recommande" },
-              { id: "case", label: "Quand je coche une case « Générer » dans la base" },
-              { id: "bouton", label: "Depuis un bouton dans l'interface de l'agent" },
-            ],
-          },
-          {
-            id: "categorie_source", kind: "single", label: "Comment l'agent connaît-il la catégorie du client ?",
-            options: [
-              { id: "colonne", label: "Une colonne de ma base l'indique déjà" },
-              { id: "ajout", label: "On ajoute une colonne avec une liste déroulante", tag: "recommande" },
-              { id: "ia", label: "L'IA la déduit, et je confirme en cas de doute" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "agent_valid",
-        title: "Contrôle et validation",
-        showIf: agentOn,
-        questions: [
-          {
-            id: "validation", kind: "single", label: "Voulez-vous relire les documents avant qu'ils soient utilisés ?",
-            options: [
-              { id: "toujours", label: "Oui, je valide chaque document", tag: "recommande" },
-              { id: "manque", label: "Seulement quand une information manque" },
-              { id: "jamais", label: "Non, publication directe" },
-            ],
-          },
-          {
-            id: "signalement", kind: "multi", label: "Comment être prévenue d'une information manquante ?",
-            options: [
-              { id: "interface", label: "Dans l'interface de l'agent", tag: "inclus" },
-              { id: "email", label: "Par e-mail récapitulatif", tag: "inclus" },
-              { id: "surlignage", label: "Champ vide surligné dans le document", tag: "inclus" },
-              { id: "rappel", label: "Rappel automatique si rien n'est complété sous quelques jours", priceNote: "Sur devis", tag: "evolution" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "agent_plus",
-        title: "Options supplémentaires de l'agent",
-        intro: "Non comprises dans l'agent de base. Cochez celles qui vous intéressent : elles seront chiffrées à part.",
-        showIf: agentOn,
-        questions: [
-          {
-            id: "agent_options", kind: "multi", label: "Qu'aimeriez-vous ajouter, maintenant ou plus tard ?",
-            options: [
-              { id: "envoi_client", label: "Envoi automatique des documents au client par e-mail", priceNote: "Sur devis", tag: "evolution" },
-              { id: "signature", label: "Signature électronique des documents", priceNote: "Sur devis + abonnement", tag: "evolution" },
-              { id: "retroactif", label: "Génération pour les clients déjà existants", priceNote: "Sur devis", tag: "evolution" },
-              { id: "formulaire", label: "Fiche client créée depuis un formulaire en ligne (Google Forms)", priceNote: "Sur devis", tag: "evolution" },
-              { id: "agenda", label: "Création automatique d'un rendez-vous dans Google Agenda", priceNote: "Sur devis", tag: "evolution" },
-              { id: "echeances", label: "Rappels d'échéances (fin de formation, suivi à 6 mois…)", priceNote: "Sur devis", tag: "evolution" },
-              { id: "resume", label: "Résumé IA du dossier d'un client", priceNote: "Sur devis", tag: "evolution" },
-              { id: "second_user", label: "Accès à l'interface pour une seconde personne", priceNote: "Sur devis", tag: "evolution" },
-              { id: "refonte_modeles", label: "Harmonisation ou refonte de vos modèles", priceNote: "Sur devis", tag: "evolution" },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-
-  {
-    id: "hub",
-    nav: "Client Hub",
-    title: "Client Hub : l'espace privé de vos clients",
-    intro: "Un seul site : chaque client voit son espace, vous administrez l'ensemble. Le prototype est livré en 3 semaines maximum. Le socle est fixe ; chaque option retirée allège le projet.",
-    groups: [
-      {
-        id: "hub_v",
-        title: "Votre choix",
-        questions: [
-          {
-            id: "hub_choice", kind: "single", label: "Souhaitez-vous le Client Hub ?",
-            options: [
-              { id: "oui", label: "Oui, le prototype", desc: "Le socle, plus les options que vous gardez ci-dessous." },
-              { id: "non", label: "Pas pour l'instant" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hub_socle",
-        title: "Le socle, toujours inclus",
-        showIf: hubOn,
-        questions: [
-          {
-            id: "hub_socle_items", kind: "included", label: "",
-            items: [
-              { label: "Connexion sécurisée", desc: "Compte personnel, mot de passe oublié." },
-              { label: "Accueil de chaque client", desc: "Ses informations et ses documents récents." },
-              { label: "Dossiers et documents", desc: "Consultation, téléchargement, classement par dossier." },
-              { label: "Administration", desc: "Créer un client, déposer et attribuer des documents, régler leur visibilité, gérer les comptes." },
-              { label: "Branché sur votre Google", desc: "Vous vous connectez avec Google ; les documents restent dans votre Drive." },
-              { label: "Contact", desc: "Coordonnées de l'interlocuteur et contact par e-mail." },
-              { label: "Sécurité", desc: "Chaque client isolé des autres, journal des accès, tests avant mise en ligne." },
-              { label: "Ordinateur, tablette et mobile", desc: "Mise en ligne et prise en main comprises." },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hub_options",
-        title: "Options du prototype",
-        intro: "Elles sont toutes cochées au départ. Décochez ce qui ne vous sert pas : chaque option retirée réduit le coût du projet.",
-        showIf: hubOn,
-        questions: [
-          {
-            id: "hub_opts", kind: "multi", label: "Quelles options garder ?",
-            options: [
-              { id: "consultant", label: "Espace consultant", desc: "Des comptes consultants qui voient uniquement leurs clients attribués." },
-              { id: "suivi", label: "Suivi de l'accompagnement", desc: "Étapes, objectifs, échéances et progression visibles par le client." },
-              { id: "notifs", label: "Notifications e-mail", desc: "Le client est prévenu quand un document l'attend." },
-              { id: "historique", label: "Historique complet", desc: "Journal consultable de toutes les opérations." },
-              { id: "perso", label: "Personnalisation avancée", desc: "Reprise fine de l'apparence de votre outil actuel, écrans sur mesure." },
-            ],
-          },
-          {
-            id: "nb_consultants", kind: "single", label: "Combien de consultants ?", showIf: (a) => has(a, "hub_opts", "consultant"),
-            options: [{ id: "1-2", label: "1 à 2" }, { id: "3-5", label: "3 à 5" }, { id: "gt5", label: "Plus de 5" }],
-          },
-          {
-            id: "droits_consultants", kind: "multi", label: "Que peuvent faire les consultants ?", showIf: (a) => has(a, "hub_opts", "consultant"),
-            options: [
-              { id: "voir", label: "Voir les dossiers de leurs clients" },
-              { id: "deposer", label: "Déposer des documents" },
-              { id: "modifier", label: "Modifier la fiche d'un client" },
-              { id: "creer", label: "Créer un client" },
-            ],
-          },
-          {
-            id: "suivi_elements", kind: "multi", label: "Que doit montrer le suivi ?", showIf: (a) => has(a, "hub_opts", "suivi"),
-            options: [
-              { id: "etapes", label: "Les étapes de l'accompagnement" }, { id: "objectifs", label: "Les objectifs" },
-              { id: "echeances", label: "Les échéances" }, { id: "progression", label: "Une progression en pourcentage" },
-              { id: "notes", label: "Des notes partagées avec le client" },
-            ],
-          },
-          {
-            id: "notif_events", kind: "multi", label: "Quand prévenir le client ?", showIf: (a) => has(a, "hub_opts", "notifs"),
-            options: [
-              { id: "document", label: "Un nouveau document est disponible" }, { id: "etape", label: "Une nouvelle étape commence" },
-              { id: "echeance", label: "Une échéance approche" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hub_acces",
-        title: "Accès des clients",
-        showIf: hubOn,
-        questions: [
-          {
-            id: "client_login", kind: "single", label: "Comment vos clients se connectent-ils ?",
-            options: [
-              { id: "mdp", label: "E-mail et mot de passe", tag: "inclus" },
-              { id: "lien", label: "Lien de connexion reçu par e-mail, sans mot de passe", tag: "inclus" },
-              { id: "deux", label: "Les deux, au choix du client", tag: "inclus" },
-            ],
-          },
-          {
-            id: "comptes_entreprise", kind: "single", label: "Pour un accompagnement d'entreprise, combien de personnes par client ?",
-            options: [
-              { id: "un", label: "Un seul compte par client", tag: "inclus" },
-              { id: "plusieurs", label: "Plusieurs personnes d'une même entreprise", priceNote: "Sur devis", tag: "evolution" },
-            ],
-          },
-          {
-            id: "creation_comptes", kind: "single", label: "Qui crée les comptes clients ?",
-            options: [
-              { id: "admin", label: "Moi, depuis l'administration", tag: "inclus" },
-              { id: "agent", label: "L'agent IA, automatiquement à l'arrivée du client", tag: "inclus", desc: "Avec l'agent intégré." },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hub_look",
-        title: "Apparence et adresse",
-        showIf: hubOn,
-        questions: [
-          {
-            id: "design", kind: "single", label: "Quelle direction pour l'interface ?",
-            options: [
-              { id: "reprendre", label: "Reprendre au plus près mon outil actuel" },
-              { id: "sobre", label: "Une interface sobre aux couleurs d'Alterinno" },
-              { id: "libre", label: "Je vous laisse proposer" },
-            ],
-          },
-          {
-            id: "domaine", kind: "single", label: "À quelle adresse le Hub doit-il répondre ?",
-            options: [
-              { id: "espace", label: "espace.alterinno.fr", tag: "recommande" },
-              { id: "autre", label: "Une autre adresse (à préciser)" },
-              { id: "nsp", label: "Je ne sais pas" },
-            ],
-          },
-          { id: "domaine_detail", kind: "text", label: "Quelle adresse ?", showIf: (a) => a.domaine === "autre" },
-          {
-            id: "ressources", kind: "multi", label: "Que pouvez-vous fournir ?",
-            options: [
-              { id: "logo", label: "Le logo en bonne qualité" }, { id: "charte", label: "Une charte graphique" },
-              { id: "captures", label: "Des captures de l'outil actuel" }, { id: "demo", label: "Une démonstration de l'outil actuel" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hub_later",
-        title: "Évolutions possibles, plus tard",
-        intro: "Hors prototype. Cochez ce qui pourrait vous servir un jour : cela m'aide à préparer la plateforme pour l'accueillir.",
-        showIf: hubOn,
-        questions: [
-          {
-            id: "hub_evolutions", kind: "multi", label: "Qu'est-ce qui pourrait vous être utile ?",
-            options: [
-              { id: "depot_client", label: "Le client dépose lui-même des documents", priceNote: "Sur devis", tag: "evolution" },
-              { id: "signature", label: "Signature électronique dans l'espace", priceNote: "Sur devis", tag: "evolution" },
-              { id: "questionnaires", label: "Questionnaires en ligne (positionnement, satisfaction)", priceNote: "Sur devis", tag: "evolution" },
-              { id: "ressources_communes", label: "Espace de ressources communes à tous les clients", priceNote: "Sur devis", tag: "evolution" },
-              { id: "rdv_google", label: "Prise de rendez-vous reliée à Google Agenda", priceNote: "Sur devis", tag: "evolution" },
-              { id: "factures", label: "Devis et factures visibles par le client", priceNote: "Sur devis", tag: "evolution" },
-              { id: "app", label: "Installation sur l'écran d'accueil du téléphone", priceNote: "Sur devis", tag: "evolution" },
-              { id: "google_client", label: "Connexion des clients avec leur compte Google", priceNote: "Sur devis", tag: "evolution" },
-            ],
-          },
-        ],
-      },
-      {
-        id: "hub_tank",
-        title: "Fonctions des versions B et C",
-        tone: "warn",
-        intro: "« Un tank pour abattre un moustique » : ces fonctions font doublon avec Gmail et Google Agenda, alourdissent fortement le budget et ne tiennent ni les 3 semaines ni le budget mensuel minimal. Elles restent listées pour que vous puissiez me dire si l'une d'elles vous manquerait vraiment.",
-        showIf: hubOn,
-        questions: [
-          {
-            id: "hub_tank_items", kind: "multi", label: "L'une d'elles vous semble-t-elle indispensable ?",
-            options: [
-              { id: "messagerie", label: "Messagerie interne", tag: "surdim" },
-              { id: "kanban", label: "Plan d'action en tableau (Kanban)", tag: "surdim" },
-              { id: "missions", label: "Gestion avancée des missions et objectifs", tag: "surdim" },
-              { id: "rdv", label: "Gestion complète des rendez-vous", tag: "surdim" },
-              { id: "permissions", label: "Permissions détaillées par personne", tag: "surdim" },
-              { id: "automatisations", label: "Automatisations supplémentaires", tag: "surdim" },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-
+  AGENT_SECTION,
+  HUB_SECTION,
   {
     id: "suivi",
     nav: "Hébergement",
@@ -558,14 +214,16 @@ export const SECTIONS: Section[] = [
 ];
 
 export const DEFAULTS: Answers = {
+  ...defaultsFor(SECTIONS),
   agent_version: "integre",
-  agent_categories: ["bilan", "formation", "accompagnement"],
-  format_sortie: ["gdocs", "pdf"],
-  signalement: ["interface", "email"],
   hub_choice: "oui",
-  hub_opts: ["consultant", "suivi", "notifs", "historique", "perso"],
   hebergement: "minimale",
-  prise_en_main: ["session", "guide"],
+  nommage: "standard",
+  rangement: "categorie",
+  declenchement: "auto",
+  categorie_source: "ajout",
+  validation: "toujours",
+  domaine: "espace",
 };
 
 export function isVisible(a: Answers, x: { showIf?: (a: Answers) => boolean }) {
@@ -595,8 +253,7 @@ const NO_PRICES: Prices = { agent: {}, hubBase: 0, hubOpts: {} };
 export function computeTotals(a: Answers, prices: Prices = NO_PRICES): Totals {
   const agent = agentOn(a) ? prices.agent[a.agent_version as string] ?? 0 : 0;
   const hubBase = hubOn(a) ? prices.hubBase : 0;
-  const picked = (a.hub_opts as string[] | undefined) ?? [];
-  const hubOptions = hubOn(a) ? picked.reduce((s, id) => s + (prices.hubOpts[id] ?? 0), 0) : 0;
+  const hubOptions = hubOn(a) ? selectedPacks(a).reduce((s, id) => s + (prices.hubOpts[id] ?? 0), 0) : 0;
   const onQuote: string[] = [];
   for (const { g, q } of allQuestions()) {
     if (!isVisible(a, g) || !isVisible(a, q)) continue;
@@ -607,12 +264,31 @@ export function computeTotals(a: Answers, prices: Prices = NO_PRICES): Totals {
   }
   const warnings: string[] = [];
   if (a.agent_version === "integre" && !hubOn(a)) warnings.push("L'agent intégré suppose le Client Hub : sans lui, la version autonome suffit.");
-  const tank = (a.hub_tank_items as string[] | undefined) ?? [];
-  if (hubOn(a) && tank.length) warnings.push(`${tank.length} fonction${tank.length > 1 ? "s" : ""} des versions B ou C cochée${tank.length > 1 ? "s" : ""} : à discuter ensemble.`);
+  const tank = selectedWith(a, (o) => o.tag === "surdim").length;
+  if (tank) warnings.push(`${tank} fonction${tank > 1 ? "s" : ""} « surdimensionnée${tank > 1 ? "s" : ""} » cochée${tank > 1 ? "s" : ""} : à discuter ensemble.`);
   const anything = agentOn(a) || hubOn(a);
   const monthly = !anything ? "—" : a.hebergement === "economique" ? "≈ 45 à 55 $" : "≈ 20 à 25 $";
   const maintenance = a.maintenance === "essentielle" ? "50 à 90 € HT" : a.maintenance === "sans" ? "Au temps passé" : "—";
   return { agent, hub: hubBase + hubOptions, hubBase, hubOptions, oneOff: agent + hubBase + hubOptions, onQuote, monthly, maintenance, warnings };
+}
+
+// Options ticked in visible questions that match a predicate.
+export function selectedWith(a: Answers, pred: (o: Option) => boolean): Option[] {
+  const out: Option[] = [];
+  for (const { g, q } of allQuestions()) {
+    if (!isVisible(a, g) || !isVisible(a, q)) continue;
+    if (q.kind !== "multi" && q.kind !== "single") continue;
+    const v = a[q.id];
+    const ids = Array.isArray(v) ? v : v ? [v] : [];
+    for (const o of q.options) if (ids.includes(o.id) && pred(o)) out.push(o);
+  }
+  return out;
+}
+
+// A Client Hub option pack counts as soon as one of its features is ticked.
+export function selectedPacks(a: Answers): string[] {
+  if (!hubOn(a)) return [];
+  return [...new Set(selectedWith(a, (o) => !!o.pack).map((o) => o.pack!))];
 }
 
 export function answerLabel(q: Question, v: string | string[] | undefined): string {

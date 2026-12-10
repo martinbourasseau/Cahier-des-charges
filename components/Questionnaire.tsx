@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULTS, SECTIONS, allQuestions, answerLabel, computeTotals, isVisible, type Answers, type Option, type Question, type Tag } from "@/lib/spec";
+import { DEFAULTS, SECTIONS, allQuestions, answerLabel, computeTotals, isVisible, selectedPacks, type Answers, type Option, type Question, type Tag } from "@/lib/spec";
 
 const Q = (id: string) => allQuestions().find((x) => x.q.id === id)!.q;
 const agentQ = Q("agent_version"), hostQ = Q("hebergement"), maintQ = Q("maintenance");
 import { Summary } from "./Summary";
 
-const STORE = "alterinno-cdc-v1";
-const TAGS: Record<Tag, string> = { inclus: "Inclus", recommande: "Conseillé", evolution: "Sur devis", surdim: "Surdimensionné" };
+const STORE = "alterinno-cdc-v2";
+const TAGS: Record<Tag, string> = { inclus: "Inclus", option: "Option", recommande: "Conseillé", evolution: "Sur devis", surdim: "Surdimensionné" };
 
 type SaveState = "idle" | "saving" | "saved" | "error" | "sent";
 
@@ -95,7 +95,7 @@ export function Questionnaire() {
 
   const t = useMemo(() => computeTotals(answers), [answers]);
   const s = SECTIONS[step];
-  const hubCount = ((answers.hub_opts as string[] | undefined) ?? []).length;
+  const hubCount = selectedPacks(answers).length;
 
   const progress = useMemo(() => {
     let total = 0, done = 0;
@@ -162,9 +162,9 @@ export function Questionnaire() {
             ))}
           </section>
           <div className="pager">
-            {step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => go(step - 1)}>Étape précédente</button> : <span />}
+            {step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => go(step - 1)}>Précédent</button> : <span />}
             {step < SECTIONS.length - 1 ? (
-              <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>Étape suivante : {SECTIONS[step + 1].nav}</button>
+              <button type="button" className="btn btn-primary" onClick={() => go(step + 1)}>Suivant : {SECTIONS[step + 1].nav}</button>
             ) : (
               <button type="button" className="btn btn-primary" onClick={send} disabled={save === "saving"}>
                 {sent ? "Renvoyer mes réponses mises à jour" : "Envoyer mes réponses à Martin"}
@@ -190,7 +190,7 @@ export function Questionnaire() {
               <div><dt>Client Hub</dt><dd>{answers.hub_choice === "oui" ? `Prototype, ${hubCount}/5 options` : answers.hub_choice === "non" ? "Pas pour l'instant" : "—"}</dd></div>
               <div><dt>Hébergement</dt><dd>{answerLabel(hostQ, answers.hebergement) || "—"}</dd></div>
               <div><dt>Maintenance</dt><dd>{answerLabel(maintQ, answers.maintenance) || "—"}</dd></div>
-              <div><dt>Délais</dt><dd>{[t.hubBase && "Hub : 3 semaines max", t.agent && "Agent : 1 à 2 semaines"].filter(Boolean).join(" · ") || "—"}</dd></div>
+              <div><dt>Délais</dt><dd>{[answers.hub_choice === "oui" && "Hub : 3 semaines max", answers.agent_version && answers.agent_version !== "non" && "Agent : 1 à 2 semaines"].filter(Boolean).join(" · ") || "—"}</dd></div>
               <div><dt>À chiffrer</dt><dd>{t.onQuote.length ? `${t.onQuote.length} option${t.onQuote.length > 1 ? "s" : ""} en plus` : "Aucune"}</dd></div>
             </dl>
             {t.warnings.map((w) => <p key={w} className="est-warn">{w}</p>)}
@@ -226,7 +226,15 @@ function Field({ q, value, onChange }: { q: Question; value: string | string[] |
     const sel = multi ? ((value as string[]) ?? []) : (value as string | undefined);
     return (
       <div className="q" role="group" aria-labelledby={`l-${q.id}`} aria-describedby={q.help ? hid : undefined}>
-        {q.label && <p className="q-label" id={`l-${q.id}`}>{q.label}{multi && <span className="q-hint"> plusieurs choix possibles</span>}</p>}
+        <div className="q-head">
+          {q.label && <p className="q-label" id={`l-${q.id}`}>{q.label}{multi && <span className="q-hint"> plusieurs choix possibles</span>}</p>}
+          {multi && q.options.length > 3 && (
+            <span className="q-bulk">
+              <button type="button" className="linkbtn" onClick={() => onChange(q.options.map((o) => o.id))}>Tout cocher</button>
+              <button type="button" className="linkbtn" onClick={() => onChange([])}>Tout décocher</button>
+            </span>
+          )}
+        </div>
         {q.help && <p className="q-help" id={hid}>{q.help}</p>}
         <div className="choices">
           {q.options.map((o) => {
