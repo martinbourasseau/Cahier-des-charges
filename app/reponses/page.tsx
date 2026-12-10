@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { COOKIE, safeEqual, sessionValue } from "@/lib/auth";
 import { listSubmissions, type Submission } from "@/lib/db";
 import { Summary } from "@/components/Summary";
-import { eur } from "@/lib/spec";
+import { computeTotals, eur } from "@/lib/spec";
+import { PRICES } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Réponses · Cahier des charges Alterinno", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -69,10 +70,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           <summary>
             <span className="sub-who">{r.respondent || "Sans nom"}</span>
             <span className={`tag ${r.status === "sent" ? "tag-recommande" : "tag-inclus"}`}>{r.status === "sent" ? "Envoyé" : "Brouillon"}</span>
-            <span className="sub-total num">{eur(r.totals?.oneOff ?? 0)} HT</span>
+            <span className="sub-total num">{eur(computeTotals(r.answers, PRICES).oneOff)} HT</span>
             <span className="sub-date">mis à jour le {fmt(r.updated_at)}</span>
           </summary>
-          <Summary answers={r.answers} />
+          <Summary answers={r.answers} totals={computeTotals(r.answers, PRICES)} />
         </details>
       ))}
     </main>

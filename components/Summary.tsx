@@ -1,11 +1,10 @@
-import { SECTIONS, answerLabel, computeTotals, eur, isVisible, type Answers } from "@/lib/spec";
+import { SECTIONS, answerLabel, eur, isVisible, type Answers, type Totals } from "@/lib/spec";
 
 // Read-only recap of the answers, used on the answers page and for printing.
-export function Summary({ answers }: { answers: Answers }) {
-  const t = computeTotals(answers);
+export function Summary({ answers, totals: t }: { answers: Answers; totals?: Totals }) {
   return (
     <div className="summary">
-      <table className="recap-totals">
+      {t && <table className="recap-totals">
         <tbody>
           <tr><th scope="row">Agent IA</th><td className="num">{t.agent ? eur(t.agent) + " HT" : "Non retenu"}</td></tr>
           <tr><th scope="row">Client Hub</th><td className="num">{t.hub ? `${eur(t.hub)} HT (socle ${eur(t.hubBase)} + options ${eur(t.hubOptions)})` : "Non retenu"}</td></tr>
@@ -15,7 +14,7 @@ export function Summary({ answers }: { answers: Answers }) {
           <tr><th scope="row">Sur devis</th><td>{t.onQuote.length ? t.onQuote.join(" ; ") : "Aucune option"}</td></tr>
           {t.warnings.map((w) => <tr key={w}><th scope="row">Point à discuter</th><td>{w}</td></tr>)}
         </tbody>
-      </table>
+      </table>}
       {SECTIONS.map((s) => (
         <section key={s.id} className="recap-section">
           <h3>{s.title}</h3>

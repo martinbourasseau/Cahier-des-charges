@@ -1,5 +1,5 @@
-// Single source of truth: the questions Lucie answers, their options and indicative prices.
-// Prices are HT (excl. VAT) estimates from the meeting report, not a quote.
+// Single source of truth for the questions Lucie answers.
+// Amounts live in lib/prices.ts (server only) so they never reach her browser.
 
 export type Tag = "inclus" | "recommande" | "evolution" | "surdim";
 
@@ -7,8 +7,7 @@ export type Option = {
   id: string;
   label: string;
   desc?: string;
-  price?: number; // one-off, € HT
-  priceNote?: string; // shown instead of / next to the price
+  priceNote?: string; // non-monetary note such as "Sur devis"
   tag?: Tag;
 };
 
@@ -60,7 +59,7 @@ export const SECTIONS: Section[] = [
           },
           {
             id: "nb_nouveaux", kind: "single", label: "Combien de nouveaux clients par mois, environ ?",
-            help: "Sert à estimer le coût d'usage de l'IA, qui reste de quelques dollars par mois.",
+            help: "Sert à dimensionner l'agent IA.",
             options: [
               { id: "lt5", label: "Moins de 5" }, { id: "5-15", label: "5 à 15" }, { id: "15-40", label: "15 à 40" }, { id: "gt40", label: "Plus de 40" },
             ],
@@ -134,9 +133,9 @@ export const SECTIONS: Section[] = [
           {
             id: "agent_version", kind: "single", label: "Quelle version souhaitez-vous ?",
             options: [
-              { id: "autonome", label: "Autonome", price: 1200, desc: "Une interface web réservée à vous. Les documents sont rangés dans Google Drive." },
-              { id: "integre", label: "Intégrée au Client Hub", price: 1500, tag: "recommande", desc: "Les documents apparaissent directement dans l'espace du client et dans le vôtre." },
-              { id: "non", label: "Pas pour l'instant", price: 0 },
+              { id: "autonome", label: "Autonome", desc: "Une interface web réservée à vous. Les documents sont rangés dans Google Drive." },
+              { id: "integre", label: "Intégrée au Client Hub", tag: "recommande", desc: "Les documents apparaissent directement dans l'espace du client et dans le vôtre." },
+              { id: "non", label: "Pas pour l'instant" },
             ],
           },
         ],
@@ -253,7 +252,7 @@ export const SECTIONS: Section[] = [
       {
         id: "agent_plus",
         title: "Options supplémentaires de l'agent",
-        intro: "Non comprises dans le prix de l'agent. Cochez celles qui vous intéressent : elles seront chiffrées à part.",
+        intro: "Non comprises dans l'agent de base. Cochez celles qui vous intéressent : elles seront chiffrées à part.",
         showIf: agentOn,
         questions: [
           {
@@ -279,7 +278,7 @@ export const SECTIONS: Section[] = [
     id: "hub",
     nav: "Client Hub",
     title: "Client Hub : l'espace privé de vos clients",
-    intro: "Un seul site : chaque client voit son espace, vous administrez l'ensemble. Le prototype est livré en 3 semaines maximum. Le socle est fixe ; chaque option retirée fait baisser le prix.",
+    intro: "Un seul site : chaque client voit son espace, vous administrez l'ensemble. Le prototype est livré en 3 semaines maximum. Le socle est fixe ; chaque option retirée allège le projet.",
     groups: [
       {
         id: "hub_v",
@@ -288,8 +287,8 @@ export const SECTIONS: Section[] = [
           {
             id: "hub_choice", kind: "single", label: "Souhaitez-vous le Client Hub ?",
             options: [
-              { id: "oui", label: "Oui, le prototype", price: 5000, desc: "Socle à environ 5 000 € HT, plus les options que vous gardez ci-dessous." },
-              { id: "non", label: "Pas pour l'instant", price: 0 },
+              { id: "oui", label: "Oui, le prototype", desc: "Le socle, plus les options que vous gardez ci-dessous." },
+              { id: "non", label: "Pas pour l'instant" },
             ],
           },
         ],
@@ -317,17 +316,17 @@ export const SECTIONS: Section[] = [
       {
         id: "hub_options",
         title: "Options du prototype",
-        intro: "Toutes cochées, le prototype revient à environ 10 000 € HT. Décochez ce qui ne vous sert pas.",
+        intro: "Elles sont toutes cochées au départ. Décochez ce qui ne vous sert pas : chaque option retirée réduit le coût du projet.",
         showIf: hubOn,
         questions: [
           {
             id: "hub_opts", kind: "multi", label: "Quelles options garder ?",
             options: [
-              { id: "consultant", label: "Espace consultant", price: 1000, desc: "Des comptes consultants qui voient uniquement leurs clients attribués." },
-              { id: "suivi", label: "Suivi de l'accompagnement", price: 1500, desc: "Étapes, objectifs, échéances et progression visibles par le client." },
-              { id: "notifs", label: "Notifications e-mail", price: 500, desc: "Le client est prévenu quand un document l'attend." },
-              { id: "historique", label: "Historique complet", price: 700, desc: "Journal consultable de toutes les opérations." },
-              { id: "perso", label: "Personnalisation avancée", price: 1300, desc: "Reprise fine de l'apparence de votre outil actuel, écrans sur mesure." },
+              { id: "consultant", label: "Espace consultant", desc: "Des comptes consultants qui voient uniquement leurs clients attribués." },
+              { id: "suivi", label: "Suivi de l'accompagnement", desc: "Étapes, objectifs, échéances et progression visibles par le client." },
+              { id: "notifs", label: "Notifications e-mail", desc: "Le client est prévenu quand un document l'attend." },
+              { id: "historique", label: "Historique complet", desc: "Journal consultable de toutes les opérations." },
+              { id: "perso", label: "Personnalisation avancée", desc: "Reprise fine de l'apparence de votre outil actuel, écrans sur mesure." },
             ],
           },
           {
@@ -445,7 +444,7 @@ export const SECTIONS: Section[] = [
         id: "hub_tank",
         title: "Fonctions des versions B et C",
         tone: "warn",
-        intro: "« Un tank pour abattre un moustique » : ces fonctions font doublon avec Gmail et Google Agenda, multiplient le prix par deux ou trois et ne tiennent ni les 3 semaines ni le budget mensuel minimal. Elles restent listées pour que vous puissiez me dire si l'une d'elles vous manquerait vraiment.",
+        intro: "« Un tank pour abattre un moustique » : ces fonctions font doublon avec Gmail et Google Agenda, alourdissent fortement le budget et ne tiennent ni les 3 semaines ni le budget mensuel minimal. Elles restent listées pour que vous puissiez me dire si l'une d'elles vous manquerait vraiment.",
         showIf: hubOn,
         questions: [
           {
@@ -478,8 +477,8 @@ export const SECTIONS: Section[] = [
             id: "hebergement", kind: "single", label: "Quelle formule d'hébergement ?",
             help: "Google est déjà payé par Alterinno : les documents n'ajoutent aucun frais de stockage.",
             options: [
-              { id: "minimale", label: "Minimale", priceNote: "≈ 20 à 25 $ / mois", tag: "recommande", desc: "Retenue en rendez-vous. Sauvegarde de la base vers votre Google Drive." },
-              { id: "economique", label: "Économique", priceNote: "≈ 45 à 55 $ / mois", desc: "Sauvegardes gérées par le fournisseur et plus de capacité, si les volumes augmentent." },
+              { id: "minimale", label: "Minimale", tag: "recommande", desc: "Retenue en rendez-vous. Sauvegarde de la base vers votre Google Drive." },
+              { id: "economique", label: "Économique", desc: "Sauvegardes gérées par le fournisseur et plus de capacité, si les volumes augmentent." },
             ],
           },
           {
@@ -500,7 +499,7 @@ export const SECTIONS: Section[] = [
             id: "maintenance", kind: "single", label: "Quel suivi après la mise en ligne ?",
             options: [
               { id: "sans", label: "Sans contrat", priceNote: "Au temps passé", desc: "Interventions ponctuelles sur demande." },
-              { id: "essentielle", label: "Essentielle", priceNote: "50 à 90 € HT / mois", desc: "Mises à jour de sécurité, surveillance, contrôle des sauvegardes, corrections." },
+              { id: "essentielle", label: "Essentielle", desc: "Mises à jour de sécurité, surveillance, contrôle des sauvegardes, corrections." },
             ],
           },
           {
@@ -543,13 +542,6 @@ export const SECTIONS: Section[] = [
             ],
           },
           { id: "date_souhaitee", kind: "date", label: "Date souhaitée", showIf: (a) => a.demarrage === "date" },
-          {
-            id: "enveloppe", kind: "single", label: "Quelle enveloppe envisagez-vous pour l'ensemble ?",
-            options: [
-              { id: "lt6", label: "Moins de 6 000 € HT" }, { id: "6-8", label: "6 000 à 8 000 € HT" },
-              { id: "8-10", label: "8 000 à 10 000 € HT" }, { id: "gt10", label: "Plus de 10 000 € HT" }, { id: "discuter", label: "À discuter" },
-            ],
-          },
         ],
       },
       {
@@ -596,12 +588,15 @@ export type Totals = {
   warnings: string[];
 };
 
-export function computeTotals(a: Answers): Totals {
-  const agent = a.agent_version === "integre" ? 1500 : a.agent_version === "autonome" ? 1200 : 0;
-  const hubBase = hubOn(a) ? 5000 : 0;
-  const hubOptQ = SECTIONS.find((s) => s.id === "hub")!.groups.find((g) => g.id === "hub_options")!.questions[0] as Extract<Question, { kind: "multi" }>;
+export type Prices = { agent: Record<string, number>; hubBase: number; hubOpts: Record<string, number> };
+const NO_PRICES: Prices = { agent: {}, hubBase: 0, hubOpts: {} };
+
+// Without prices (in the browser) the amounts are 0; the server passes lib/prices.ts.
+export function computeTotals(a: Answers, prices: Prices = NO_PRICES): Totals {
+  const agent = agentOn(a) ? prices.agent[a.agent_version as string] ?? 0 : 0;
+  const hubBase = hubOn(a) ? prices.hubBase : 0;
   const picked = (a.hub_opts as string[] | undefined) ?? [];
-  const hubOptions = hubOn(a) ? hubOptQ.options.filter((o) => picked.includes(o.id)).reduce((s, o) => s + (o.price ?? 0), 0) : 0;
+  const hubOptions = hubOn(a) ? picked.reduce((s, id) => s + (prices.hubOpts[id] ?? 0), 0) : 0;
   const onQuote: string[] = [];
   for (const { g, q } of allQuestions()) {
     if (!isVisible(a, g) || !isVisible(a, q)) continue;
@@ -614,7 +609,8 @@ export function computeTotals(a: Answers): Totals {
   if (a.agent_version === "integre" && !hubOn(a)) warnings.push("L'agent intégré suppose le Client Hub : sans lui, la version autonome suffit.");
   const tank = (a.hub_tank_items as string[] | undefined) ?? [];
   if (hubOn(a) && tank.length) warnings.push(`${tank.length} fonction${tank.length > 1 ? "s" : ""} des versions B ou C cochée${tank.length > 1 ? "s" : ""} : à discuter ensemble.`);
-  const monthly = !agent && !hubBase ? "—" : a.hebergement === "economique" ? "≈ 45 à 55 $" : "≈ 20 à 25 $";
+  const anything = agentOn(a) || hubOn(a);
+  const monthly = !anything ? "—" : a.hebergement === "economique" ? "≈ 45 à 55 $" : "≈ 20 à 25 $";
   const maintenance = a.maintenance === "essentielle" ? "50 à 90 € HT" : a.maintenance === "sans" ? "Au temps passé" : "—";
   return { agent, hub: hubBase + hubOptions, hubBase, hubOptions, oneOff: agent + hubBase + hubOptions, onQuote, monthly, maintenance, warnings };
 }

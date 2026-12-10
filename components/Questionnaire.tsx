@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULTS, SECTIONS, computeTotals, eur, isVisible, type Answers, type Option, type Question, type Tag } from "@/lib/spec";
+import { DEFAULTS, SECTIONS, allQuestions, answerLabel, computeTotals, isVisible, type Answers, type Option, type Question, type Tag } from "@/lib/spec";
+
+const Q = (id: string) => allQuestions().find((x) => x.q.id === id)!.q;
+const agentQ = Q("agent_version"), hostQ = Q("hebergement"), maintQ = Q("maintenance");
 import { Summary } from "./Summary";
 
 const STORE = "alterinno-cdc-v1";
@@ -13,9 +16,9 @@ function newId() {
   return crypto.randomUUID();
 }
 
-function price(o: Option) {
-  if (o.price) return `+ ${eur(o.price)} HT`;
-  return o.priceNote ?? "";
+// Prices stay off Lucie's screen: only non-monetary notes ("Sur devis", "Au temps passé") are shown.
+function note(o: Option) {
+  return o.priceNote && !/[€$]/.test(o.priceNote) ? o.priceNote : "";
 }
 
 export function Questionnaire() {
@@ -92,6 +95,7 @@ export function Questionnaire() {
 
   const t = useMemo(() => computeTotals(answers), [answers]);
   const s = SECTIONS[step];
+  const hubCount = ((answers.hub_opts as string[] | undefined) ?? []).length;
 
   const progress = useMemo(() => {
     let total = 0, done = 0;
@@ -141,7 +145,7 @@ export function Questionnaire() {
           {step === 0 && (
             <div className="welcome">
               <h1>Cahier des charges interactif</h1>
-              <p>Lucie, ce questionnaire reprend tout ce que nous avons évoqué. Cochez ce qui vous sert, décochez le reste : l'estimation se met à jour à mesure. Vos réponses sont enregistrées automatiquement ; vous pouvez revenir quand vous le souhaitez depuis ce même navigateur.</p>
+              <p>Lucie, ce questionnaire reprend tout ce que nous avons évoqué. Cochez ce qui vous sert, décochez le reste : le récapitulatif se met à jour à mesure. Vos réponses sont enregistrées automatiquement ; vous pouvez revenir quand vous le souhaitez depuis ce même navigateur.</p>
             </div>
           )}
           <section className="section" aria-labelledby={`h-${s.id}`}>
@@ -173,32 +177,26 @@ export function Questionnaire() {
           <input ref={hp} name="website" tabIndex={-1} autoComplete="off" className="visually-hidden" aria-hidden="true" />
         </div>
 
-        <aside className={`estimate ${showDetail ? "open" : ""}`} aria-label="Estimation">
+        <aside className={`estimate ${showDetail ? "open" : ""}`} aria-label="Récapitulatif">
           <div className="est-head">
-            <h2>Estimation</h2>
+            <h2>Récapitulatif</h2>
             <button type="button" className="est-toggle" onClick={() => setShowDetail((x) => !x)} aria-expanded={showDetail}>
-              <span className="num">{eur(t.oneOff)} HT</span> {showDetail ? "Masquer" : "Détail"}
+              <span className="num">{progress.done}/{progress.total}</span> {showDetail ? "Masquer" : "Détail"}
             </button>
           </div>
           <div className="est-body">
-            <table className="est">
-              <tbody>
-                <tr><th scope="row">Agent IA</th><td className="num">{t.agent ? eur(t.agent) : "—"}</td></tr>
-                <tr><th scope="row">Client Hub, socle</th><td className="num">{t.hubBase ? eur(t.hubBase) : "—"}</td></tr>
-                <tr><th scope="row">Client Hub, options</th><td className="num">{t.hubBase ? eur(t.hubOptions) : "—"}</td></tr>
-                <tr className="total"><th scope="row">Total HT</th><td className="num">{eur(t.oneOff)}</td></tr>
-              </tbody>
-            </table>
             <dl className="est-more">
-              <div><dt>Hébergement</dt><dd>{t.monthly}{t.monthly !== "—" && " / mois"}</dd></div>
-              <div><dt>Maintenance</dt><dd>{t.maintenance}{t.maintenance.includes("€") && " / mois"}</dd></div>
+              <div><dt>Agent IA</dt><dd>{answerLabel(agentQ, answers.agent_version) || "—"}</dd></div>
+              <div><dt>Client Hub</dt><dd>{answers.hub_choice === "oui" ? `Prototype, ${hubCount}/5 options` : answers.hub_choice === "non" ? "Pas pour l'instant" : "—"}</dd></div>
+              <div><dt>Hébergement</dt><dd>{answerLabel(hostQ, answers.hebergement) || "—"}</dd></div>
+              <div><dt>Maintenance</dt><dd>{answerLabel(maintQ, answers.maintenance) || "—"}</dd></div>
               <div><dt>Délais</dt><dd>{[t.hubBase && "Hub : 3 semaines max", t.agent && "Agent : 1 à 2 semaines"].filter(Boolean).join(" · ") || "—"}</dd></div>
-              <div><dt>Sur devis</dt><dd>{t.onQuote.length ? `${t.onQuote.length} option${t.onQuote.length > 1 ? "s" : ""} à chiffrer` : "Aucune"}</dd></div>
+              <div><dt>À chiffrer</dt><dd>{t.onQuote.length ? `${t.onQuote.length} option${t.onQuote.length > 1 ? "s" : ""} en plus` : "Aucune"}</dd></div>
             </dl>
             {t.warnings.map((w) => <p key={w} className="est-warn">{w}</p>)}
             <p className="est-progress"><span className="num">{progress.done}</span> réponses sur <span className="num">{progress.total}</span></p>
             <div className="bar" aria-hidden="true"><span style={{ transform: `scaleX(${progress.total ? progress.done / progress.total : 0})` }} /></div>
-            <p className="est-note">Estimation indicative, hors taxes, établie à partir du compte rendu. Le devis définitif suivra vos réponses.</p>
+            <p className="est-note">Le chiffrage vous sera présenté à part, à partir de vos réponses.</p>
             <button type="button" className="btn btn-ghost btn-block" onClick={() => window.print()}>Imprimer en PDF</button>
           </div>
         </aside>
@@ -250,7 +248,7 @@ function Field({ q, value, onChange }: { q: Question; value: string | string[] |
                   {o.desc && <span className="choice-desc">{o.desc}</span>}
                 </span>
                 <span className="choice-side">
-                  {price(o) && <span className="choice-price num">{price(o)}</span>}
+                  {note(o) && <span className="choice-price">{note(o)}</span>}
                   {o.tag && o.tag !== "evolution" && <span className={`tag tag-${o.tag}`}>{TAGS[o.tag]}</span>}
                 </span>
               </label>

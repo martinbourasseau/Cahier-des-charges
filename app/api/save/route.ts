@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { allQuestions, computeTotals, type Answers } from "@/lib/spec";
 import { saveSubmission } from "@/lib/db";
+import { PRICES } from "@/lib/prices";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const KNOWN = new Map(allQuestions().map(({ q }) => [q.id, q]));
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
   const a = clean(answers);
   if (!a) return NextResponse.json({ error: "bad answers" }, { status: 400 });
   try {
-    const savedAt = await saveSubmission(id, String(a.contact_nom ?? "").slice(0, 200), status, a, computeTotals(a));
+    const savedAt = await saveSubmission(id, String(a.contact_nom ?? "").slice(0, 200), status, a, computeTotals(a, PRICES));
     return NextResponse.json({ ok: true, savedAt });
   } catch {
     return NextResponse.json({ error: "save failed" }, { status: 502 });
