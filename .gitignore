@@ -1,0 +1,8 @@
+node_modules
+.next
+.env*
+!.env.example
+.admin_token
+.hallmark
+*.tsbuildinfo
+next-env.d.ts

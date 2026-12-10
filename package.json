@@ -1,0 +1,24 @@
+{
+  "name": "alterinno-cahier-des-charges",
+  "version": "1.0.0",
+  "description": "Cahier des charges interactif Alterinno",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@fontsource/archivo": "5.3.1",
+    "@fontsource/manrope": "5.3.2",
+    "next": "15.5.29",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  },
+  "private": true
+}
